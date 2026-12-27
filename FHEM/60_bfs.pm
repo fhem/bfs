@@ -196,7 +196,12 @@ sub bfs_ParseODL($$$) {
   }
 
   my $stationdata = $json->{stamm};
-  $hash->{RADIATION} = encode_utf8($stationdata->{ort});
+  if (defined $stationdata->{ort} && length $stationdata->{ort}) {
+    my $location = encode_utf8($stationdata->{ort});
+    $hash->{RADIATION} = $location;
+    readingsSingleUpdate($hash, "station_location", $location, 1)
+      if ReadingsVal($name, "station_location", "") ne $location;
+  }
   
   my $radiationdata = $json->{mw1h};
 
@@ -326,6 +331,8 @@ sub bfs_DbLog_splitFn($) {
   my ($event) = @_;
   my ($reading, $value, $unit) = "";
 
+  return ("station_location", $1, "") if $event =~ /^station_location: (.*)$/;
+
   my @parts = split(/ /,$event,3);
   $reading = $parts[0];
   $reading =~ tr/://d;
@@ -376,6 +383,10 @@ sub bfs_DbLog_splitFn($) {
   <br>
   <b>Readings</b>
     <ul>
+      <li><code>station_location</code>
+      <br>
+      Location of the station as reported by the ODL service (ort)<br/>
+      </li><br>
       <li><code>radiation_total</code>
       <br>
       Total ambient dose rate in µSv/h, 1h median value<br/>
